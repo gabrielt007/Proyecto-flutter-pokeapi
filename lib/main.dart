@@ -3,102 +3,112 @@ import 'package:material_ui/material_ui.dart';
 import 'package:http/http.dart' as http;
 
 void main() {
-  runApp(const PokemonApp());
+  runApp(const DigimonApp());
 }
 
-class PokemonApp extends StatelessWidget {
-  const PokemonApp({super.key});
+class DigimonApp extends StatelessWidget {
+  const DigimonApp({super.key});
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'Pokémon API',
+      title: 'Digimon API',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
           seedColor: Colors.blue,
         ),
         useMaterial3: true,
       ),
-      home: const PokemonList(),
+      home: const DigimonList(),
     );
   }
 }
 
-class PokemonList extends StatefulWidget {
-  const PokemonList({super.key});
+class DigimonList extends StatefulWidget {
+  const DigimonList({super.key});
 
   @override
-  State<PokemonList> createState() => _PokemonListState();
+  State<DigimonList> createState() => _DigimonListState();
 }
 
-class _PokemonListState extends State<PokemonList> {
-  List<Map<String, dynamic>> _pokemonList = [];
-
+class _DigimonListState extends State<DigimonList> {
+  List<Map<String, dynamic>> _digimonList = [];
   bool _isLoading = false;
-
   String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
-    fetchPokemon();
+    fetchDigimon();
   }
 
-  Future<void> fetchPokemon() async {
+  Future<void> fetchDigimon() async {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
     });
 
     final url = Uri.parse(
-      'https://pokeapi.co/api/v2/pokemon?limit=50',
+      'https://digi-api.com/api/v1/digimon?page=0&pageSize=50',
     );
 
     try {
       final response = await http.get(url);
 
       if (response.statusCode != 200) {
-        throw Exception('Error al cargar los Pokémon.');
+        throw Exception('Error al cargar los Digimon.');
       }
 
-      final data = jsonDecode(response.body);
-      final List results = data['results'];
+      final Map<String, dynamic> data =
+          jsonDecode(response.body) as Map<String, dynamic>;
+      final List<dynamic> content =
+          data['content'] as List<dynamic>? ?? <dynamic>[];
+      final List<Map<String, dynamic>> loadedDigimon = [];
 
-      List<Map<String, dynamic>> pokemonWithImages = [];
-
-      for (var pokemon in results) {
-        final detailsResponse = await http.get(
-          Uri.parse(pokemon['url']),
-        );
-
-        if (detailsResponse.statusCode == 200) {
-          final detailsData = jsonDecode(
-            detailsResponse.body,
-          );
-
-          pokemonWithImages.add({
-            'name': pokemon['name'],
-            'image': detailsData['sprites']['front_default'],
-          });
+      for (final rawItem in content) {
+        if (rawItem is! Map<String, dynamic>) {
+          continue;
         }
+
+        final item = rawItem;
+        final rawName = item['name'];
+        final rawImage = item['image'];
+        String? imageUrl = rawImage is String ? rawImage : null;
+        final rawImages = item['images'];
+
+        if ((imageUrl == null || imageUrl.isEmpty) && rawImages is List) {
+          for (final rawImageData in rawImages) {
+            if (rawImageData is Map<String, dynamic>) {
+              final href = rawImageData['href'];
+              if (href is String && href.isNotEmpty) {
+                imageUrl = href;
+                break;
+              }
+            }
+          }
+        }
+
+        loadedDigimon.add(<String, dynamic>{
+          'id': item['id'],
+          'name': rawName is String ? rawName : 'Sin nombre',
+          'image': imageUrl,
+        });
       }
 
       if (!mounted) return;
 
       setState(() {
-        _pokemonList = pokemonWithImages;
+        _digimonList = loadedDigimon;
       });
-
     } catch (e) {
       if (!mounted) return;
 
       setState(() {
-        _errorMessage = 'Error al cargar los Pokémon: $e';
+        _errorMessage = 'Error al cargar los Digimon: $e';
       });
 
       debugPrint('Error: $e');
-
     } finally {
       if (mounted) {
         setState(() {
@@ -112,10 +122,10 @@ class _PokemonListState extends State<PokemonList> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Lista de Pokémon'),
+        title: const Text('Lista de Digimon'),
         actions: [
           IconButton(
-            onPressed: _isLoading ? null : fetchPokemon,
+            onPressed: _isLoading ? null : fetchDigimon,
             icon: const Icon(Icons.refresh),
           ),
         ],
@@ -139,7 +149,7 @@ class _PokemonListState extends State<PokemonList> {
             Text(_errorMessage!),
             const SizedBox(height: 16),
             ElevatedButton(
-              onPressed: fetchPokemon,
+              onPressed: fetchDigimon,
               child: const Text('Reintentar'),
             ),
           ],
@@ -148,14 +158,16 @@ class _PokemonListState extends State<PokemonList> {
     }
 
     return ListView.builder(
-      itemCount: _pokemonList.length,
+      itemCount: _digimonList.length,
       itemBuilder: (context, index) {
-        final pokemon = _pokemonList[index];
+        final Map<String, dynamic> digimon = _digimonList[index];
+        final dynamic digimonId = digimon['id'] ?? (index + 1);
+        final String? imageUrl = digimon['image'] as String?;
 
         return ListTile(
-          leading: pokemon['image'] != null
+          leading: (imageUrl != null && imageUrl.isNotEmpty)
               ? Image.network(
-                  pokemon['image'],
+                  imageUrl,
                   width: 60,
                   height: 60,
                   errorBuilder: (context, error, stackTrace) {
@@ -166,9 +178,9 @@ class _PokemonListState extends State<PokemonList> {
                 )
               : const Icon(Icons.image_not_supported),
           title: Text(
-            pokemon['name'].toString().toUpperCase(),
+            (digimon['name']?.toString() ?? '').toUpperCase(),
           ),
-          subtitle: Text('Pokémon #${index + 1}'),
+          subtitle: Text('Digimon #$digimonId'),
         );
       },
     );
