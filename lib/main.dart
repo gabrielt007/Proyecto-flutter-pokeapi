@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:http/http.dart' as http;
+import 'package:pokemonapi/widgets/digimon_loading_indicator.dart';
 
 void main() {
   runApp(const DigimonApp());
@@ -16,7 +17,7 @@ class DigimonApp extends StatelessWidget {
       title: 'Digimon API',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.blue,
+          seedColor: const Color(0xFFFF6B00),
         ),
         useMaterial3: true,
       ),
@@ -50,7 +51,7 @@ class _DigimonListState extends State<DigimonList> {
     });
 
     final url = Uri.parse(
-      'https://digi-api.com/api/v1/digimon?page=0&pageSize=50',
+      'https://digi-api.com/api/v1/digimon?page=0&pageSize=30',
     );
 
     try {
@@ -137,7 +138,9 @@ class _DigimonListState extends State<DigimonList> {
   Widget buildBody() {
     if (_isLoading) {
       return const Center(
-        child: CircularProgressIndicator(),
+        child: DigimonLoadingIndicator(
+          message: 'Sincronizando con Digi-API...',
+        ),
       );
     }
 
