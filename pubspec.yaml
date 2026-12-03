@@ -1,5 +1,5 @@
 name: pokemonapi
-description: "Aplicación Flutter para consultar la API de Pokémon."
+description: "Aplicación Flutter para consultar la API de Pokémon y Digimon."
 
 publish_to: 'none'
 
@@ -15,6 +15,7 @@ dependencies:
   material_ui: ^1.12.0
   http: ^1.2.2
   cupertino_icons: ^2.0.0
+  infinite_scroll_pagination: ^6.0.0
 
 dev_dependencies:
   flutter_test:

@@ -1,169 +1,35 @@
-import 'dart:convert';
-import 'package:material_ui/material_ui.dart';
-import 'package:http/http.dart' as http;
-
-void main() {
-  runApp(const DigimonApp());
-}
-
-class DigimonApp extends StatelessWidget {
-  const DigimonApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      debugShowCheckedModeBanner: false,
-      title: 'Digimon API',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.blue,
-        ),
-        useMaterial3: true,
-      ),
-      home: const DigimonList(),
-    );
-  }
-}
-
-class DigimonList extends StatefulWidget {
-  const DigimonList({super.key});
-
-  @override
-  State<DigimonList> createState() => _DigimonListState();
-}
-
-class _DigimonListState extends State<DigimonList> {
-  List> _digimonList = [];
-  bool _isLoading = false;
-  String? _errorMessage;
-
-  @override
-  void initState() {
-    super.initState();
-    fetchDigimon();
-  }
-
-  Future<void> fetchDigimon() async {
-    setState(() {
-      _isLoading = true;
-      _errorMessage = null;
-    });
-
-    final url = Uri.parse(
-      'https://digi-api.com/api/v1/digimon?page=0&pageSize=50',
-    );
-
-    try {
-      final response = await http.get(url);
-
-      if (response.statusCode != 200) {
-        throw Exception('Error al cargar los Digimon.');
-      }
-
-      final Map<String, dynamic> data = jsonDecode(response.body);
-      final List content = data['content'] ?? [];
-
-      final List> loadedDigimon = content.map((item) {
-        final String name = item['name']?.toString() ?? 'Sin nombre';
-        String? imageUrl = item['image']?.toString();
-
-        if (imageUrl == null && item['images'] is List && (item['images'] as List).isNotEmpty) {
-          imageUrl = item['images'][0]['href']?.toString();
-        }
-
-        return {
-          'id': item['id'],
-          'name': name,
-          'image': imageUrl,
-        };
-      }).toList();
-
-      if (!mounted) return;
-
-      setState(() {
-        _digimonList = loadedDigimon;
-      });
-    } catch (e) {
-      if (!mounted) return;
-
-      setState(() {
-        _errorMessage = 'Error al cargar los Digimon: $e';
-      });
-
-      debugPrint('Error: $e');
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
+{
+  "name": "pokemonapi",
+  "short_name": "pokemonapi",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#0175C2",
+  "theme_color": "#0175C2",
+  "description": "Aplicación Flutter para consultar la API de Pokémon y Digimon.",
+  "orientation": "portrait-primary",
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "icons/Icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/Icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/Icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icons/Icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Lista de Digimon'),
-        actions: [
-          IconButton(
-            onPressed: _isLoading ? null : fetchDigimon,
-            icon: const Icon(Icons.refresh),
-          ),
-        ],
-      ),
-      body: buildBody(),
-    );
-  }
-
-  Widget buildBody() {
-    if (_isLoading) {
-      return const Center(
-        child: CircularProgressIndicator(),
-      );
-    }
-
-    if (_errorMessage != null) {
-      return Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(_errorMessage!),
-            const SizedBox(height: 16),
-            ElevatedButton(
-              onPressed: fetchDigimon,
-              child: const Text('Reintentar'),
-            ),
-          ],
-        ),
-      );
-    }
-
-    return ListView.builder(
-      itemCount: _digimonList.length,
-      itemBuilder: (context, index) {
-        final digimon = _digimonList[index];
-        final digimonId = digimon['id'] ?? (index + 1);
-
-        return ListTile(
-          leading: digimon['image'] != null
-              ? Image.network(
-                  digimon['image'],
-                  width: 60,
-                  height: 60,
-                  errorBuilder: (context, error, stackTrace) {
-                    return const Icon(
-                      Icons.image_not_supported,
-                    );
-                  },
-                )
-              : const Icon(Icons.image_not_supported),
-          title: Text(
-            digimon['name'].toString().toUpperCase(),
-          ),
-          subtitle: Text('Digimon #$digimonId'),
-        );
-      },
-    );
-  }
+  ]
 }

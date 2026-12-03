@@ -1,23 +1,12 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:pokemonapi/widgets/digimon_loading_indicator.dart';
+import 'package:pokemonapi/main.dart';
 
 void main() {
-  testWidgets('shows the Digimon loading indicator and message', (
-    WidgetTester tester,
-  ) async {
-    await tester.pumpWidget(
-      const MaterialApp(
-        home: Scaffold(
-          body: DigimonLoadingIndicator(
-            message: 'Sincronizando con Digi-API...',
-          ),
-        ),
-      ),
-    );
+  testWidgets('DigimonApp renders app bar and refresh button',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(const DigimonApp());
 
-    expect(find.byType(CircularProgressIndicator), findsOneWidget);
-    expect(find.byIcon(Icons.bolt), findsOneWidget);
-    expect(find.text('Sincronizando con Digi-API...'), findsOneWidget);
+    expect(find.text('Lista de Digimon'), findsOneWidget);
+    expect(find.byTooltip('Actualizar'), findsOneWidget);
   });
 }
