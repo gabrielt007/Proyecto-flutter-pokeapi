@@ -2,7 +2,10 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:http/http.dart' as http;
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
+<<<<<<< Updated upstream
 import 'package:pokemonapi/widgets/digimon_loading_indicator.dart';
+=======
+>>>>>>> Stashed changes
 
 typedef DigimonItem = Map<String, dynamic>;
 
@@ -37,7 +40,11 @@ class DigimonList extends StatefulWidget {
 }
 
 class _DigimonListState extends State<DigimonList> {
+<<<<<<< Updated upstream
   static const int _pageSize = 30;
+=======
+  static const int _pageSize = 50;
+>>>>>>> Stashed changes
   int? _totalPages;
 
   late final PagingController<int, DigimonItem> _pagingController =
@@ -170,6 +177,7 @@ class _DigimonListState extends State<DigimonList> {
                     subtitle: Text('Digimon #$digimonId'),
                   );
                 },
+<<<<<<< Updated upstream
                 firstPageProgressIndicatorBuilder: (context) => const Center(
                   child: DigimonLoadingIndicator(
                     message: 'Sincronizando con Digi-API...',
@@ -183,6 +191,8 @@ class _DigimonListState extends State<DigimonList> {
                     ),
                   ),
                 ),
+=======
+>>>>>>> Stashed changes
                 firstPageErrorIndicatorBuilder: (context, error) => Center(
                   child: Padding(
                     padding: const EdgeInsets.all(16),
