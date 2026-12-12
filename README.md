@@ -678,3 +678,11 @@ oficialmente con The Pokémon Company.
 repositorio con una estrella en GitHub.
 
 **Learn by building. Build by experimenting.**
+
+---
+# Imágenes de la Aplicación
+
+| | |
+|:---:|:---:|
+| <img width="220" height="500" alt="Captura 1" src="https://github.com/user-attachments/assets/7bf9107e-70f9-4a5a-8ba3-6f2e0edd1d16" /> | <img width="220" height="500" alt="Captura 2" src="https://github.com/user-attachments/assets/0ec63596-9740-4879-a7d1-3064cfa193b3" /> |
+| <img width="220" height="390" alt="Captura 3" src="https://github.com/user-attachments/assets/4d113438-568b-451e-b5f8-24aaaa6dfb1f" /> | <img width="220" height="460" alt="Captura 4" src="https://github.com/user-attachments/assets/70a15569-ba59-43dd-b7fa-daccfcf1e8c6" /> |
