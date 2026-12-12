@@ -1,6 +1,6 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
+import 'package:pokemonapi/models/digimon.dart';
+import 'package:pokemonapi/services/digimon_service.dart';
 import 'package:pokemonapi/widgets/digimon_loading_indicator.dart';
 
 class DigimonDetailScreen extends StatefulWidget {
@@ -9,52 +9,46 @@ class DigimonDetailScreen extends StatefulWidget {
     required this.digimonId,
     required this.initialName,
     this.initialImage,
-  });
+    DigimonService? service,
+  }) : _service = service;
 
-  final dynamic digimonId;
+  final int digimonId;
   final String initialName;
   final String? initialImage;
+  final DigimonService? _service;
 
   @override
   State<DigimonDetailScreen> createState() => _DigimonDetailScreenState();
 }
 
 class _DigimonDetailScreenState extends State<DigimonDetailScreen> {
-  Map<String, dynamic>? _detailData;
+  late final DigimonService _service = widget._service ?? DigimonService();
+  DigimonDetail? _detail;
   bool _isLoading = false;
   String? _errorMessage;
 
   @override
   void initState() {
     super.initState();
-    _fetchDigimonDetail();
+    _loadDetail();
   }
 
-  Future<void> _fetchDigimonDetail() async {
+  Future<void> _loadDetail() async {
     setState(() {
       _isLoading = true;
       _errorMessage = null;
     });
 
-    final Uri url = Uri.parse(
-      'https://digi-api.com/api/v1/digimon/${widget.digimonId}',
-    );
-
     try {
-      final http.Response response = await http.get(url);
-
-      if (response.statusCode != 200) {
-        throw Exception(
-          'No se pudo cargar el detalle (HTTP ${response.statusCode}).',
-        );
-      }
-
-      final Map<String, dynamic> decoded =
-          jsonDecode(response.body) as Map<String, dynamic>;
+      final DigimonDetail detail = await _service.fetchDigimonDetail(
+        id: widget.digimonId,
+        fallbackName: widget.initialName,
+        fallbackImage: widget.initialImage,
+      );
 
       if (!mounted) return;
       setState(() {
-        _detailData = decoded;
+        _detail = detail;
       });
     } catch (e) {
       if (!mounted) return;
@@ -71,55 +65,10 @@ class _DigimonDetailScreenState extends State<DigimonDetailScreen> {
     }
   }
 
-  List<String> _extractNames(dynamic rawList) {
-    if (rawList is! List) {
-      return const <String>[];
-    }
-
-    final List<String> result = <String>[];
-    for (final entry in rawList) {
-      if (entry is Map<String, dynamic>) {
-        final String? name = entry['level']?.toString() ??
-            entry['attribute']?.toString() ??
-            entry['type']?.toString() ??
-            entry['field']?.toString() ??
-            entry['name']?.toString();
-        if (name != null && name.trim().isNotEmpty) {
-          result.add(name.trim());
-        }
-      } else if (entry is String && entry.trim().isNotEmpty) {
-        result.add(entry.trim());
-      }
-    }
-    return result;
-  }
-
-  String? _resolveImageUrl() {
-    final String? detailImage = _detailData?['image'] as String?;
-    if (detailImage != null && detailImage.isNotEmpty) {
-      return detailImage;
-    }
-
-    final dynamic rawImages = _detailData?['images'];
-    if (rawImages is List) {
-      for (final item in rawImages) {
-        if (item is Map<String, dynamic>) {
-          final String? href = item['href'] as String?;
-          if (href != null && href.isNotEmpty) {
-            return href;
-          }
-        }
-      }
-    }
-
-    return widget.initialImage;
-  }
-
   @override
   Widget build(BuildContext context) {
-    final String titleName =
-        (_detailData?['name']?.toString() ?? widget.initialName).trim();
-    final String? imageUrl = _resolveImageUrl();
+    final String titleName = (_detail?.name ?? widget.initialName).trim();
+    final String? imageUrl = _detail?.imageUrl ?? widget.initialImage;
 
     return Scaffold(
       appBar: AppBar(
@@ -148,7 +97,7 @@ class _DigimonDetailScreenState extends State<DigimonDetailScreen> {
               Text(_errorMessage!, textAlign: TextAlign.center),
               const SizedBox(height: 16),
               ElevatedButton(
-                onPressed: _fetchDigimonDetail,
+                onPressed: _loadDetail,
                 child: const Text('Reintentar'),
               ),
             ],
@@ -157,18 +106,7 @@ class _DigimonDetailScreenState extends State<DigimonDetailScreen> {
       );
     }
 
-    final Map<String, dynamic> detail = _detailData ?? <String, dynamic>{};
-    final List<String> levels = _extractNames(detail['levels']);
-    final List<String> types = _extractNames(detail['types']);
-    final List<String> attributes = _extractNames(detail['attributes']);
-    final List<String> fields = _extractNames(detail['fields']);
-    final List<String> skills = _extractNames(detail['skills']);
-    final String description =
-        (detail['descriptions'] is List && (detail['descriptions'] as List).isNotEmpty)
-            ? (((detail['descriptions'] as List).first as Map<String, dynamic>)['description']
-                    ?.toString() ??
-                '')
-            : '';
+    final DigimonDetail? detail = _detail;
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
@@ -210,12 +148,27 @@ class _DigimonDetailScreenState extends State<DigimonDetailScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          _InfoSectionCard(title: 'Niveles', items: levels),
-          _InfoSectionCard(title: 'Tipos', items: types),
-          _InfoSectionCard(title: 'Atributos', items: attributes),
-          _InfoSectionCard(title: 'Campos', items: fields),
-          _InfoSectionCard(title: 'Habilidades / Técnicas', items: skills),
-          if (description.isNotEmpty)
+          _InfoSectionCard(
+            title: 'Niveles',
+            items: detail?.levels ?? const <String>[],
+          ),
+          _InfoSectionCard(
+            title: 'Tipos',
+            items: detail?.types ?? const <String>[],
+          ),
+          _InfoSectionCard(
+            title: 'Atributos',
+            items: detail?.attributes ?? const <String>[],
+          ),
+          _InfoSectionCard(
+            title: 'Campos',
+            items: detail?.fields ?? const <String>[],
+          ),
+          _InfoSectionCard(
+            title: 'Habilidades / Técnicas',
+            items: detail?.skills ?? const <String>[],
+          ),
+          if (detail != null && detail.description.isNotEmpty)
             Card(
               margin: const EdgeInsets.only(bottom: 12),
               child: Padding(
@@ -230,7 +183,7 @@ class _DigimonDetailScreenState extends State<DigimonDetailScreen> {
                           ),
                     ),
                     const SizedBox(height: 8),
-                    Text(description),
+                    Text(detail.description),
                   ],
                 ),
               ),
