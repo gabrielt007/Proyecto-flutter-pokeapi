@@ -2,15 +2,20 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:http/http.dart' as http;
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
-<<<<<<< Updated upstream
 import 'package:pokemonapi/widgets/digimon_loading_indicator.dart';
-=======
->>>>>>> Stashed changes
 
 typedef DigimonItem = Map<String, dynamic>;
 
 void main() {
   runApp(const DigimonApp());
+}
+
+String _capitalizeFirstLetter(String text) {
+  final String trimmed = text.trim();
+  if (trimmed.isEmpty) {
+    return '';
+  }
+  return '${trimmed[0].toUpperCase()}${trimmed.substring(1).toLowerCase()}';
 }
 
 class DigimonApp extends StatelessWidget {
@@ -40,12 +45,9 @@ class DigimonList extends StatefulWidget {
 }
 
 class _DigimonListState extends State<DigimonList> {
-<<<<<<< Updated upstream
   static const int _pageSize = 30;
-=======
-  static const int _pageSize = 50;
->>>>>>> Stashed changes
   int? _totalPages;
+  int? _totalElements;
 
   late final PagingController<int, DigimonItem> _pagingController =
       PagingController<int, DigimonItem>(
@@ -81,8 +83,13 @@ class _DigimonListState extends State<DigimonList> {
 
       final Map<String, dynamic>? pageable =
           data['pageable'] as Map<String, dynamic>?;
-      if (pageable != null && pageable['totalPages'] is int) {
-        _totalPages = pageable['totalPages'] as int;
+      if (pageable != null) {
+        if (pageable['totalPages'] is int) {
+          _totalPages = pageable['totalPages'] as int;
+        }
+        if (pageable['totalElements'] is int) {
+          _totalElements = pageable['totalElements'] as int;
+        }
       }
 
       final List<dynamic> content =
@@ -148,81 +155,115 @@ class _DigimonListState extends State<DigimonList> {
       body: PagingListener<int, DigimonItem>(
         controller: _pagingController,
         builder: (context, state, fetchNextPage) {
-          return RefreshIndicator(
-            onRefresh: () async => _pagingController.refresh(),
-            child: PagedListView<int, DigimonItem>(
-              state: state,
-              fetchNextPage: fetchNextPage,
-              builderDelegate: PagedChildBuilderDelegate<DigimonItem>(
-                itemBuilder: (context, digimon, index) {
-                  final dynamic digimonId = digimon['id'] ?? (index + 1);
-                  final String? imageUrl = digimon['image'] as String?;
+          final int loadedCount = state.items?.length ?? 0;
+          final String counterText = _totalElements != null
+              ? 'Mostrados: $loadedCount de $_totalElements'
+              : 'Mostrados: $loadedCount';
 
-                  return ListTile(
-                    leading: (imageUrl != null && imageUrl.isNotEmpty)
-                        ? Image.network(
-                            imageUrl,
-                            width: 60,
-                            height: 60,
-                            errorBuilder: (context, error, stackTrace) {
-                              return const Icon(
-                                Icons.image_not_supported,
-                              );
-                            },
-                          )
-                        : const Icon(Icons.image_not_supported),
-                    title: Text(
-                      (digimon['name']?.toString() ?? '').toUpperCase(),
-                    ),
-                    subtitle: Text('Digimon #$digimonId'),
-                  );
-                },
-<<<<<<< Updated upstream
-                firstPageProgressIndicatorBuilder: (context) => const Center(
-                  child: DigimonLoadingIndicator(
-                    message: 'Sincronizando con Digi-API...',
-                  ),
+          return Column(
+            children: [
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 10,
                 ),
-                newPageProgressIndicatorBuilder: (context) => const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Center(
-                    child: DigimonLoadingIndicator(
-                      message: 'Sincronizando con Digi-API...',
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      counterText,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            fontWeight: FontWeight.w600,
+                          ),
                     ),
-                  ),
+                    Text(
+                      'Por página: $_pageSize',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
                 ),
-=======
->>>>>>> Stashed changes
-                firstPageErrorIndicatorBuilder: (context, error) => Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'Error al cargar los Digimon: $error',
-                          textAlign: TextAlign.center,
+              ),
+              Expanded(
+                child: RefreshIndicator(
+                  onRefresh: () async => _pagingController.refresh(),
+                  child: PagedListView<int, DigimonItem>(
+                    state: state,
+                    fetchNextPage: fetchNextPage,
+                    builderDelegate: PagedChildBuilderDelegate<DigimonItem>(
+                      itemBuilder: (context, digimon, index) {
+                        final dynamic digimonId = digimon['id'] ?? (index + 1);
+                        final String? imageUrl = digimon['image'] as String?;
+                        final String formattedName = _capitalizeFirstLetter(
+                          digimon['name']?.toString() ?? '',
+                        );
+
+                        return ListTile(
+                          leading: (imageUrl != null && imageUrl.isNotEmpty)
+                              ? Image.network(
+                                  imageUrl,
+                                  width: 60,
+                                  height: 60,
+                                  errorBuilder: (context, error, stackTrace) {
+                                    return const Icon(
+                                      Icons.image_not_supported,
+                                    );
+                                  },
+                                )
+                              : const Icon(Icons.image_not_supported),
+                          title: Text(formattedName),
+                          subtitle: Text('Digimon #$digimonId'),
+                        );
+                      },
+                      firstPageProgressIndicatorBuilder: (context) =>
+                          const Center(
+                        child: DigimonLoadingIndicator(
+                          message: 'Sincronizando con Digi-API...',
                         ),
-                        const SizedBox(height: 16),
-                        ElevatedButton(
-                          onPressed: _pagingController.refresh,
-                          child: const Text('Reintentar'),
+                      ),
+                      newPageProgressIndicatorBuilder: (context) =>
+                          const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        child: Center(
+                          child: DigimonLoadingIndicator(
+                            message: 'Sincronizando con Digi-API...',
+                          ),
                         ),
-                      ],
+                      ),
+                      firstPageErrorIndicatorBuilder: (context, error) => Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                'Error al cargar los Digimon: $error',
+                                textAlign: TextAlign.center,
+                              ),
+                              const SizedBox(height: 16),
+                              ElevatedButton(
+                                onPressed: _pagingController.refresh,
+                                child: const Text('Reintentar'),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      noItemsFoundIndicatorBuilder: (context) => const Center(
+                        child: Text('No se encontraron Digimon.'),
+                      ),
+                      noMoreItemsIndicatorBuilder: (context) => const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 16),
+                        child: Center(
+                          child: Text('No hay más Digimon para mostrar.'),
+                        ),
+                      ),
                     ),
-                  ),
-                ),
-                noItemsFoundIndicatorBuilder: (context) => const Center(
-                  child: Text('No se encontraron Digimon.'),
-                ),
-                noMoreItemsIndicatorBuilder: (context) => const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: Center(
-                    child: Text('No hay más Digimon para mostrar.'),
                   ),
                 ),
               ),
-            ),
+            ],
           );
         },
       ),
