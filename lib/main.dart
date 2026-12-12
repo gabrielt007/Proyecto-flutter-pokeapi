@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:http/http.dart' as http;
 import 'package:infinite_scroll_pagination/infinite_scroll_pagination.dart';
+import 'package:pokemonapi/screens/digimon_detail_screen.dart';
 import 'package:pokemonapi/widgets/digimon_loading_indicator.dart';
 
 typedef DigimonItem = Map<String, dynamic>;
@@ -336,51 +337,65 @@ class _DigimonListState extends State<DigimonList> {
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                               ),
-                              child: Padding(
-                                padding: const EdgeInsets.all(10),
-                                child: Column(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Expanded(
-                                      child: (imageUrl != null &&
-                                              imageUrl.isNotEmpty)
-                                          ? Image.network(
-                                              imageUrl,
-                                              fit: BoxFit.contain,
-                                              errorBuilder:
-                                                  (context, error, stackTrace) {
-                                                return const Icon(
-                                                  Icons.image_not_supported,
-                                                  size: 48,
-                                                );
-                                              },
-                                            )
-                                          : const Icon(
-                                              Icons.image_not_supported,
-                                              size: 48,
+                              child: InkWell(
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute<void>(
+                                      builder: (context) => DigimonDetailScreen(
+                                        digimonId: digimonId,
+                                        initialName: formattedName,
+                                        initialImage: imageUrl,
+                                      ),
+                                    ),
+                                  );
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.all(10),
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Expanded(
+                                        child: (imageUrl != null &&
+                                                imageUrl.isNotEmpty)
+                                            ? Image.network(
+                                                imageUrl,
+                                                fit: BoxFit.contain,
+                                                errorBuilder:
+                                                    (context, error, stackTrace) {
+                                                  return const Icon(
+                                                    Icons.image_not_supported,
+                                                    size: 48,
+                                                  );
+                                                },
+                                              )
+                                            : const Icon(
+                                                Icons.image_not_supported,
+                                                size: 48,
+                                              ),
+                                      ),
+                                      const SizedBox(height: 8),
+                                      Text(
+                                        formattedName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        textAlign: TextAlign.center,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .titleSmall
+                                            ?.copyWith(
+                                              fontWeight: FontWeight.bold,
                                             ),
-                                    ),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      formattedName,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      textAlign: TextAlign.center,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .titleSmall
-                                          ?.copyWith(
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                    ),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      'Digimon #$digimonId',
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .bodySmall,
-                                    ),
-                                  ],
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        'Digimon #$digimonId',
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall,
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             );
