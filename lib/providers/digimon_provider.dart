@@ -13,6 +13,8 @@ class DigimonProvider extends ChangeNotifier {
   final int pageSize;
 
   String _searchQuery = '';
+  bool _onlyFavorites = false;
+  final Set<int> _favoriteIds = <int>{};
   int? _totalPages;
   int? _totalElements;
 
@@ -34,8 +36,26 @@ class DigimonProvider extends ChangeNotifier {
   );
 
   String get searchQuery => _searchQuery;
-  bool get isFiltering => _searchQuery.trim().isNotEmpty;
+  bool get onlyFavorites => _onlyFavorites;
+  int get favoritesCount => _favoriteIds.length;
+  bool get isFiltering => _searchQuery.trim().isNotEmpty || _onlyFavorites;
   int? get totalElements => _totalElements;
+
+  bool isFavorite(int id) => _favoriteIds.contains(id);
+
+  void toggleFavorite(int id) {
+    if (_favoriteIds.contains(id)) {
+      _favoriteIds.remove(id);
+    } else {
+      _favoriteIds.add(id);
+    }
+    notifyListeners();
+  }
+
+  void toggleOnlyFavorites() {
+    _onlyFavorites = !_onlyFavorites;
+    notifyListeners();
+  }
 
   Future<List<Digimon>> _fetchPage(int pageKey) async {
     try {
@@ -73,11 +93,14 @@ class DigimonProvider extends ChangeNotifier {
 
   List<Digimon> filterItems(List<Digimon> items) {
     final String normalized = _searchQuery.trim().toLowerCase();
-    if (normalized.isEmpty) {
-      return items;
-    }
 
     return items.where((item) {
+      if (_onlyFavorites && !_favoriteIds.contains(item.id)) {
+        return false;
+      }
+      if (normalized.isEmpty) {
+        return true;
+      }
       final bool matchesName = item.name.toLowerCase().contains(normalized);
       final bool matchesId = item.id.toString().contains(normalized);
       return matchesName || matchesId;

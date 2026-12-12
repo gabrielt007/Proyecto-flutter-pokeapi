@@ -52,6 +52,17 @@ class _DigimonListScreenState extends State<DigimonListScreen> {
             title: const Text('Lista de Digimon'),
             actions: [
               IconButton(
+                onPressed: _provider.toggleOnlyFavorites,
+                icon: Icon(
+                  _provider.onlyFavorites
+                      ? Icons.favorite
+                      : Icons.favorite_border,
+                ),
+                tooltip: _provider.onlyFavorites
+                    ? 'Mostrar todos'
+                    : 'Solo favoritos (${_provider.favoritesCount})',
+              ),
+              IconButton(
                 onPressed: widget.onToggleTheme,
                 icon: Icon(
                   widget.isDarkMode ? Icons.light_mode : Icons.dark_mode,
@@ -69,7 +80,8 @@ class _DigimonListScreenState extends State<DigimonListScreen> {
             controller: _provider.pagingController,
             builder: (context, state, fetchNextPage) {
               final List<Digimon> allItems = state.items ?? const <Digimon>[];
-              final List<Digimon> filteredItems = _provider.filterItems(allItems);
+              final List<Digimon> filteredItems =
+                  _provider.filterItems(allItems);
 
               final PagingState<int, Digimon> displayState = isFiltering
                   ? PagingState<int, Digimon>(
@@ -99,7 +111,7 @@ class _DigimonListScreenState extends State<DigimonListScreen> {
                       decoration: InputDecoration(
                         hintText: 'Buscar por nombre o ID...',
                         prefixIcon: const Icon(Icons.search),
-                        suffixIcon: isFiltering
+                        suffixIcon: _provider.searchQuery.isNotEmpty
                             ? IconButton(
                                 onPressed: () {
                                   _searchController.clear();
@@ -135,7 +147,7 @@ class _DigimonListScreenState extends State<DigimonListScreen> {
                                   ),
                         ),
                         Text(
-                          'Por página: ${_provider.pageSize}',
+                          'Favoritos: ${_provider.favoritesCount}',
                           style: Theme.of(context).textTheme.bodySmall,
                         ),
                       ],
@@ -164,6 +176,8 @@ class _DigimonListScreenState extends State<DigimonListScreen> {
                                 PagedChildBuilderDelegate<Digimon>(
                               itemBuilder: (context, digimon, index) {
                                 final String? imageUrl = digimon.imageUrl;
+                                final bool isFav =
+                                    _provider.isFavorite(digimon.id);
 
                                 return Card(
                                   clipBehavior: Clip.antiAlias,
@@ -191,6 +205,31 @@ class _DigimonListScreenState extends State<DigimonListScreen> {
                                         mainAxisAlignment:
                                             MainAxisAlignment.center,
                                         children: [
+                                          Align(
+                                            alignment: Alignment.topRight,
+                                            child: IconButton(
+                                              visualDensity:
+                                                  VisualDensity.compact,
+                                              padding: EdgeInsets.zero,
+                                              constraints:
+                                                  const BoxConstraints(),
+                                              onPressed: () => _provider
+                                                  .toggleFavorite(digimon.id),
+                                              icon: Icon(
+                                                isFav
+                                                    ? Icons.favorite
+                                                    : Icons.favorite_border,
+                                                color: isFav
+                                                    ? Theme.of(context)
+                                                        .colorScheme
+                                                        .primary
+                                                    : null,
+                                              ),
+                                              tooltip: isFav
+                                                  ? 'Quitar de favoritos'
+                                                  : 'Agregar a favoritos',
+                                            ),
+                                          ),
                                           Expanded(
                                             child: (imageUrl != null &&
                                                     imageUrl.isNotEmpty)
@@ -275,7 +314,7 @@ class _DigimonListScreenState extends State<DigimonListScreen> {
                               noItemsFoundIndicatorBuilder: (context) => Center(
                                 child: Text(
                                   isFiltering
-                                      ? 'No hay coincidencias para "${_provider.searchQuery}".'
+                                      ? 'No hay coincidencias con el filtro actual.'
                                       : 'No se encontraron Digimon.',
                                   textAlign: TextAlign.center,
                                 ),
